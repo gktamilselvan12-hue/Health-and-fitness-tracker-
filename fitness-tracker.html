@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pulse — fitness tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root{
+    --ink:#0F1210;
+    --panel:#171B18;
+    --panel-2:#1D2220;
+    --line:rgba(255,255,255,0.08);
+    --text:#EDEFEA;
+    --text-dim:#868C84;
+    --coral:#FF6B4A;
+    --coral-dim:#7A3324;
+    --teal:#2DD4BF;
+    --teal-dim:#164F48;
+    --amber:#F2B84B;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:var(--ink);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    display:flex;
+    justify-content:center;
+    padding:32px 16px 80px;
+  }
+  .app{ width:100%; max-width:760px; }
+
+  /* header */
+  .top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-bottom:28px;
+  }
+  .top h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:26px;
+    font-weight:600;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .top .date{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    color:var(--text-dim);
+    margin-top:4px;
+  }
+  .streak{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    text-align:right;
+    color:var(--coral);
+  }
+  .streak span{
+    display:block;
+    font-size:11px;
+    color:var(--text-dim);
+    margin-top:2px;
+  }
+
+  /* hero: ring + stat cards */
+  .hero{
+    display:grid;
+    grid-template-columns:150px 1fr;
+    gap:24px;
+    margin-bottom:28px;
+    align-items:center;
+  }
+  .ring-wrap{ position:relative; width:150px; height:150px; }
+  .ring-wrap svg{ transform:rotate(-90deg); }
+  .ring-track{ fill:none; stroke:var(--panel-2); stroke-width:10; }
+  .ring-fill{ fill:none; stroke:var(--coral); stroke-width:10; stroke-linecap:round; transition:stroke-dashoffset 0.5s ease; }
+  .ring-label{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+  }
+  .ring-label b{ font-family:'Space Grotesk',sans-serif; font-size:24px; }
+  .ring-label span{ font-size:11px; color:var(--text-dim); margin-top:2px; }
+
+  .stat-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  .stat{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px 16px;
+  }
+  .stat .label{
+    font-size:11px; letter-spacing:0.04em; text-transform:uppercase;
+    color:var(--text-dim); margin-bottom:6px;
+  }
+  .stat .value{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:20px;
+    display:flex; align-items:baseline; gap:6px;
+  }
+  .stat .value small{ font-size:12px; color:var(--text-dim); font-family:'Inter',sans-serif; }
+
+  /* section titles */
+  h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:15px;
+    font-weight:600;
+    margin:0 0 12px;
+    color:var(--text);
+  }
+  .section{ margin-bottom:28px; }
+
+  /* weekly chart */
+  .chart{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:18px 16px 12px;
+    display:flex;
+    align-items:flex-end;
+    gap:10px;
+    height:140px;
+  }
+  .bar-col{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    height:100%;
+    justify-content:flex-end;
+  }
+  .bar{
+    width:100%;
+    max-width:28px;
+    background:var(--teal-dim);
+    border-radius:4px 4px 0 0;
+    position:relative;
+    min-height:2px;
+  }
+  .bar.today{ background:var(--teal); }
+  .bar-day{ font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-dim); }
+
+  /* quick log */
+  .log-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:16px;
+  }
+  .card .label{ font-size:12px; color:var(--text-dim); margin-bottom:10px; }
+  .row-inline{ display:flex; gap:8px; align-items:center; }
+  input, select{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:8px;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    padding:8px 10px;
+    outline:none;
+    width:100%;
+  }
+  input:focus, select:focus{ border-color:var(--teal-dim); }
+  button{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    border:none;
+    border-radius:8px;
+    padding:9px 14px;
+    cursor:pointer;
+    background:var(--panel-2);
+    color:var(--text);
+    border:1px solid var(--line);
+    transition:opacity 0.15s ease, transform 0.1s ease;
+  }
+  button:hover{ opacity:0.9; }
+  button:active{ transform:scale(0.97); }
+  button.primary{ background:var(--coral); color:#1a0d08; border:none; }
+  button.water{ background:var(--teal-dim); color:var(--teal); }
+  .step-btn{ width:100%; }
+
+  /* history */
+  .history-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:10px 4px;
+    border-bottom:1px solid var(--line);
+    font-size:13px;
+  }
+  .history-item:last-child{ border-bottom:none; }
+  .history-item .d{ color:var(--text-dim); font-family:'JetBrains Mono',monospace; font-size:11px; }
+  .history-item .m{ display:flex; gap:14px; color:var(--text-dim); font-family:'JetBrains Mono',monospace; font-size:11px; }
+  .history-item .m b{ color:var(--text); font-weight:500; }
+  .workout-tag{
+    display:inline-block;
+    background:var(--coral-dim);
+    color:var(--coral);
+    font-size:10px;
+    padding:2px 8px;
+    border-radius:20px;
+    margin-left:6px;
+  }
+
+  .empty-hist{ color:var(--text-dim); font-size:13px; padding:8px 4px; }
+
+  .footer-row{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:8px;
+  }
+  .reset-link{
+    background:none; border:none; color:var(--text-dim);
+    font-size:11px; text-decoration:underline; cursor:pointer; padding:0;
+  }
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    background:var(--panel-2); border:1px solid var(--line);
+    padding:8px 16px; border-radius:8px; font-size:12px;
+    opacity:0; transition:opacity 0.2s ease; pointer-events:none;
+  }
+  .toast.show{ opacity:1; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="top">
+    <div>
+      <h1>Pulse</h1>
+      <div class="date" id="todayLabel"></div>
+    </div>
+    <div class="streak">
+      <b id="streakCount">—</b> day streak
+      <span>keep it going</span>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="ring-wrap">
+      <svg width="150" height="150" viewBox="0 0 150 150">
+        <circle class="ring-track" cx="75" cy="75" r="62"></circle>
+        <circle class="ring-fill" id="ringFill" cx="75" cy="75" r="62"
+          stroke-dasharray="389" stroke-dashoffset="389"></circle>
+      </svg>
+      <div class="ring-label">
+        <b id="ringPct">0%</b>
+        <span>today's goal</span>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat">
+        <div class="label">Steps</div>
+        <div class="value" id="stepsVal">0<small>/ 10,000</small></div>
+      </div>
+      <div class="stat">
+        <div class="label">Water</div>
+        <div class="value" id="waterVal">0<small>/ 8 cups</small></div>
+      </div>
+      <div class="stat">
+        <div class="label">Weight</div>
+        <div class="value" id="weightVal">—<small>lb</small></div>
+      </div>
+      <div class="stat">
+        <div class="label">Workouts</div>
+        <div class="value" id="workoutVal">0<small>today</small></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>This week — steps</h2>
+    <div class="chart" id="weekChart"></div>
+  </div>
+
+  <div class="section">
+    <h2>Log something</h2>
+    <div class="log-grid">
+      <div class="card">
+        <div class="label">Add steps</div>
+        <div class="row-inline">
+          <input type="number" id="stepInput" placeholder="e.g. 2000" min="0">
+          <button class="step-btn" id="addStepsBtn" style="width:auto;">add</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">Hydration</div>
+        <div class="row-inline">
+          <button class="water" style="flex:1;" id="addWaterBtn">+ 1 cup</button>
+          <button id="undoWaterBtn" style="width:auto;">undo</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">Log a workout</div>
+        <div class="row-inline" style="margin-bottom:8px;">
+          <select id="workoutType">
+            <option>Run</option>
+            <option>Strength</option>
+            <option>Cycle</option>
+            <option>Yoga</option>
+            <option>Swim</option>
+            <option>Walk</option>
+            <option>Other</option>
+          </select>
+          <input type="number" id="workoutMins" placeholder="mins" min="0" style="max-width:80px;">
+        </div>
+        <button class="primary" id="addWorkoutBtn" style="width:100%;">log workout</button>
+      </div>
+
+      <div class="card">
+        <div class="label">Body weight (lb)</div>
+        <div class="row-inline">
+          <input type="number" id="weightInput" placeholder="e.g. 165" min="0" step="0.1">
+          <button id="saveWeightBtn" style="width:auto;">save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>History</h2>
+    <div class="card" id="historyList">
+      <div class="empty-hist">Loading…</div>
+    </div>
+    <div class="footer-row">
+      <span></span>
+      <button class="reset-link" id="resetBtn">reset all data</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'pulse-tracker-state';
+const GOALS = { steps: 10000, water: 8 };
+
+let state = { days: {}, weight: null };
+let ready = false;
+
+function todayKey(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function dayLabel(key){
+  const [y,m,d] = key.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  return dt.toLocaleDateString(undefined, { weekday:'short' });
+}
+function fullDateLabel(){
+  return new Date().toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' });
+}
+function ensureDay(key){
+  if (!state.days[key]) state.days[key] = { steps:0, water:0, workouts:[] };
+  return state.days[key];
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 1600);
+}
+
+async function loadState(){
+  try {
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if (res && res.value) {
+      const parsed = JSON.parse(res.value);
+      state = Object.assign({ days:{}, weight:null }, parsed);
+    }
+  } catch (e) {
+    console.log('no existing state yet');
+  }
+  ready = true;
+  render();
+}
+
+async function saveState(){
+  try {
+    const result = await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
+    if (!result) console.error('save returned no result');
+  } catch (e) {
+    console.error('storage error', e);
+    toast('couldn\'t save — try again');
+  }
+}
+
+function computeStreak(){
+  let streak = 0;
+  let d = new Date();
+  while (true) {
+    const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const day = state.days[key];
+    const hit = day && (day.steps > 0 || day.water > 0 || day.workouts.length > 0);
+    if (!hit) break;
+    streak++;
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+
+function render(){
+  if (!ready) return;
+
+  document.getElementById('todayLabel').textContent = fullDateLabel();
+
+  const key = todayKey();
+  const today = ensureDay(key);
+
+  document.getElementById('stepsVal').innerHTML = today.steps.toLocaleString() + '<small>/ ' + GOALS.steps.toLocaleString() + '</small>';
+  document.getElementById('waterVal').innerHTML = today.water + '<small>/ ' + GOALS.water + ' cups</small>';
+  document.getElementById('weightVal').innerHTML = (state.weight !== null ? state.weight : '—') + '<small>lb</small>';
+  document.getElementById('workoutVal').innerHTML = today.workouts.length + '<small>today</small>';
+
+  document.getElementById('streakCount').textContent = computeStreak();
+
+  const pct = Math.min(1, ((today.steps / GOALS.steps) + (today.water / GOALS.water)) / 2);
+  const circumference = 389;
+  const ring = document.getElementById('ringFill');
+  ring.setAttribute('stroke-dasharray', circumference);
+  ring.setAttribute('stroke-dashoffset', circumference * (1 - pct));
+  document.getElementById('ringPct').textContent = Math.round(pct * 100) + '%';
+
+  renderChart();
+  renderHistory();
+}
+
+function renderChart(){
+  const chart = document.getElementById('weekChart');
+  chart.innerHTML = '';
+  const todayK = todayKey();
+  const maxSteps = Math.max(GOALS.steps, ...Object.values(state.days).map(d=>d.steps||0), 1);
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const steps = (state.days[key] && state.days[key].steps) || 0;
+    const h = Math.max(2, Math.round((steps / maxSteps) * 100));
+
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+    const bar = document.createElement('div');
+    bar.className = 'bar' + (key === todayK ? ' today' : '');
+    bar.style.height = h + '%';
+    bar.title = steps.toLocaleString() + ' steps';
+    const label = document.createElement('div');
+    label.className = 'bar-day';
+    label.textContent = dayLabel(key);
+    col.appendChild(bar);
+    col.appendChild(label);
+    chart.appendChild(col);
+  }
+}
+
+function renderHistory(){
+  const list = document.getElementById('historyList');
+  const keys = Object.keys(state.days).sort().reverse().slice(0, 10);
+  if (keys.length === 0) {
+    list.innerHTML = '<div class="empty-hist">Nothing logged yet — add your first entry above.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  keys.forEach(key => {
+    const day = state.days[key];
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    const workoutTags = day.workouts.map(w => '<span class="workout-tag">' + w.type + ' ' + w.mins + 'm</span>').join('');
+    item.innerHTML =
+      '<span class="d">' + key + '</span>' +
+      '<span class="m"><b>' + day.steps.toLocaleString() + '</b> steps &nbsp; <b>' + day.water + '</b> cups' + workoutTags + '</span>';
+    list.appendChild(item);
+  });
+}
+
+// --- actions ---
+document.getElementById('addStepsBtn').addEventListener('click', async () => {
+  const val = parseInt(document.getElementById('stepInput').value, 10);
+  if (!val || val <= 0) return;
+  ensureDay(todayKey()).steps += val;
+  document.getElementById('stepInput').value = '';
+  render();
+  await saveState();
+  toast('+' + val.toLocaleString() + ' steps logged');
+});
+
+document.getElementById('addWaterBtn').addEventListener('click', async () => {
+  ensureDay(todayKey()).water += 1;
+  render();
+  await saveState();
+});
+
+document.getElementById('undoWaterBtn').addEventListener('click', async () => {
+  const day = ensureDay(todayKey());
+  day.water = Math.max(0, day.water - 1);
+  render();
+  await saveState();
+});
+
+document.getElementById('addWorkoutBtn').addEventListener('click', async () => {
+  const type = document.getElementById('workoutType').value;
+  const mins = parseInt(document.getElementById('workoutMins').value, 10);
+  if (!mins || mins <= 0) return;
+  ensureDay(todayKey()).workouts.push({ type, mins });
+  document.getElementById('workoutMins').value = '';
+  render();
+  await saveState();
+  toast(type + ' logged — ' + mins + ' min');
+});
+
+document.getElementById('saveWeightBtn').addEventListener('click', async () => {
+  const val = parseFloat(document.getElementById('weightInput').value);
+  if (!val || val <= 0) return;
+  state.weight = val;
+  document.getElementById('weightInput').value = '';
+  render();
+  await saveState();
+  toast('weight saved');
+});
+
+document.getElementById('resetBtn').addEventListener('click', async () => {
+  if (!confirm('This clears all tracked data. Continue?')) return;
+  state = { days:{}, weight:null };
+  render();
+  await saveState();
+  toast('data cleared');
+});
+
+loadState();
+</script>
+
+</body>
+</html>
